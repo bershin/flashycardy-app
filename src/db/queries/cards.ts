@@ -434,18 +434,24 @@ export async function getDueCardsByDeckForUser(deckId: number, userId: string) {
  * the first correct answer, element 1 after the second, and so on.
  *
  * Counted from the day a card is learned: seen again on day 2, day 4, day 7,
- * day 14 and day 30 — gaps of 1, 2, 3, 7 and 16 days — and every 30 days
- * after that, for as long as it keeps being answered right. A miss starts it
- * from the bottom again.
+ * day 14 and day 30 — gaps of 1, 2, 3, 7 and 16 days — then monthly to the
+ * end of the first year (day 360). After that it widens: 90 days (day 450),
+ * 180 (day 630), 180 (day 810), 365 (day 1,175), and once a year from there,
+ * for as long as it keeps being answered right. A miss starts it from the
+ * bottom again.
  *
  * Cards still carry a `schedule` value and it still round-trips through the
  * document, so nothing written before this needs migrating; it simply no longer
  * selects anything.
  */
-const LADDER: readonly number[] = [1, 2, 3, 7, 16];
+const LADDER: readonly number[] = [
+  1, 2, 3, 7, 16,
+  ...Array<number>(11).fill(30),
+  90, 180, 180, 365,
+];
 
-/** The gap once a card is past the ladder: a review a month, indefinitely. */
-const MAINTENANCE_DAYS = 30;
+/** The gap once a card is past the ladder: a review a year, indefinitely. */
+const MAINTENANCE_DAYS = 365;
 
 /** Days to wait after the `streak`th correct answer in a row (from 1). */
 export function reviewGap(streak: number): number {
@@ -459,7 +465,7 @@ const MISSED_REVIEW_MINUTES = 10;
 
 /**
  * Correct answers in a row before a card is learned and archived: never, now
- * that a learned card keeps its monthly review rather than leaving the deck.
+ * that a learned card keeps being reviewed rather than leaving the deck.
  */
 export function graduationStreak(): number {
   return Infinity;
@@ -554,7 +560,7 @@ function archiveCard(cardId: number, userId: string): CardRow | undefined {
  *
  *  - `missed`  → streak resets, review again in a few minutes
  *  - `got_it`  → streak + 1, next review from `reviewGap`: 1, 2, 3, 7 and 16
- *                days, then every 30
+ *                days, monthly to a year, then wider out to once a year
  *
  * The streak moves at most one step a day. A card answered correctly a second
  * time today is rescheduled but not promoted: the ladder is built on the idea

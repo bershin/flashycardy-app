@@ -516,8 +516,9 @@ export default function SettingsPage() {
         <h2 className="text-lg font-semibold">Review schedule</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           A card answered right comes back on day 2, day 4, day 7, day 14 and
-          day 30 after you learn it, then every 30 days. A miss starts it from
-          the beginning again.
+          day 30 after you learn it, then every 30 days to the end of the
+          first year. After that: 90 days, 180, 180, 365, and once a year from
+          then on. A miss starts it from the beginning again.
         </p>
       </section>
 
