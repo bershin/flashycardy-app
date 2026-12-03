@@ -433,77 +433,36 @@ export async function getDueCardsByDeckForUser(deckId: number, userId: string) {
  * Days until the next review, indexed by streak — element 0 is the wait after
  * the first correct answer, element 1 after the second, and so on.
  *
- * One ladder for every card. There were two, and choosing between them was a
- * decision taken per card at the moment you had least idea how hard it would
- * turn out to be — the card's own record answers that far better.
- *
- * One night to see it again, then a week, and from there roughly doubling out
- * to a year: 1, 7, 14, 30, 90, 180, 360. A card recalled the next morning has
- * shown enough to be left alone for a week; the second single night that used
- * to sit here asked the same easy question twice.
+ * Counted from the day a card is learned: seen again on day 2, day 4, day 7,
+ * day 14 and day 30 — gaps of 1, 2, 3, 7 and 16 days — and every 30 days
+ * after that, for as long as it keeps being answered right. A miss starts it
+ * from the bottom again.
  *
  * Cards still carry a `schedule` value and it still round-trips through the
  * document, so nothing written before this needs migrating; it simply no longer
- * selects anything. Seven rungs, so a card graduates on the eighth correct
- * answer, about twenty months after it was first seen.
- *
- * Running off the end means the card has been learned and is archived, so
- * adding a rung extends the schedule rather than needing a second edit
- * somewhere else.
+ * selects anything.
  */
-const LADDER: readonly number[] = [1, 7, 14, 30, 90, 180, 360];
+const LADDER: readonly number[] = [1, 2, 3, 7, 16];
+
+/** The gap once a card is past the ladder: a review a month, indefinitely. */
+const MAINTENANCE_DAYS = 30;
+
+/** Days to wait after the `streak`th correct answer in a row (from 1). */
+export function reviewGap(streak: number): number {
+  return LADDER[Math.max(streak, 1) - 1] ?? MAINTENANCE_DAYS;
+}
 
 /** How soon a missed card comes back round. */
 const MISSED_REVIEW_MINUTES = 10;
 
 
 
-/** Correct answers in a row before a card is learned and archived. */
+/**
+ * Correct answers in a row before a card is learned and archived: never, now
+ * that a learned card keeps its monthly review rather than leaving the deck.
+ */
 export function graduationStreak(): number {
-  return LADDER.length + 1;
-}
-
-/**
- * Cards that have already earned their place in the archive but are still out.
- *
- * Normally impossible: a card is archived the moment its streak reaches the
- * ladder's end. It becomes possible when a ladder is *shortened* — every card
- * that had climbed past the new top is suddenly learned by the new rule, but
- * nothing has asked it a question since, so nothing has noticed.
- */
-export function selectLearnedButUnarchived(
-  db: DbDoc,
-  userId: string,
-): CardRow[] {
-  const owned = new Map(
-    db.decks.filter((d) => d.userId === userId).map((d) => [d.id, d]),
-  );
-  return db.cards.filter((card) => {
-    const deck = owned.get(card.deckId);
-    if (!deck || isArchiveDeck(db, deck)) return false;
-    return card.consecutiveCorrect >= graduationStreak();
-  });
-}
-
-export async function countLearnedButUnarchived(userId: string) {
-  return selectLearnedButUnarchived(getSnapshot(), userId).length;
-}
-
-/**
- * Retire everything that already meets its schedule.
- *
- * One card at a time through the same `archiveCard` the study session uses, so
- * these land exactly where a card that graduated normally would — under the
- * archive's sub-deck for the deck it came from, streak reset — rather than in
- * some parallel arrangement that only this function knows how to make.
- */
-export async function archiveLearnedCards(userId: string): Promise<number> {
-  const due = selectLearnedButUnarchived(getSnapshot(), userId);
-  let archived = 0;
-  for (const card of due) {
-    if (archiveCard(card.id, userId)) archived += 1;
-  }
-  return archived;
+  return Infinity;
 }
 
 /**
@@ -594,10 +553,8 @@ function archiveCard(cardId: number, userId: string): CardRow | undefined {
  * Record a study rating and reschedule the card.
  *
  *  - `missed`  → streak resets, review again in a few minutes
- *  - `got_it`  → streak + 1, next review taken from the card's own ladder in
- *                `LADDER`, which widens as the streak grows
- *  - clearing that ladder → the card is **archived** (see `archiveCard`), which
- *    takes nine correct answers
+ *  - `got_it`  → streak + 1, next review from `reviewGap`: 1, 2, 3, 7 and 16
+ *                days, then every 30
  *
  * The streak moves at most one step a day. A card answered correctly a second
  * time today is rescheduled but not promoted: the ladder is built on the idea
@@ -621,7 +578,6 @@ export async function recordStudyResult(
 
   const now = new Date();
   const today = startOfDay(now);
-  const intervals = LADDER;
   const creditedToday =
     existing.lastCorrectAt !== null &&
     startOfDay(existing.lastCorrectAt).getTime() === today.getTime();
@@ -649,21 +605,10 @@ export async function recordStudyResult(
   } else if (creditedToday) {
     consecutiveCorrect = existing.consecutiveCorrect;
     // Rescheduled from the streak it already has, which lands on the same date
-    // the earlier answer chose. The floor of one covers a card that was missed
-    // after being credited today: the streak stays where the miss left it, but
-    // it has just been answered correctly, so it shouldn't nag again today.
-    //
-    // The ceiling covers a card whose streak is already past the end of its
-    // ladder, which happens when a ladder is shortened under cards that had
-    // climbed the old one. It would otherwise read past the end and schedule an
-    // Invalid Date. Such a card archives on its next answer on another day; the
-    // last rung is the right gap until then.
-    nextReviewAt = addDays(
-      today,
-      intervals[
-        Math.min(Math.max(consecutiveCorrect, 1), intervals.length) - 1
-      ],
-    );
+    // the earlier answer chose. `reviewGap` treats a streak of nought as one: a
+    // card missed after being credited today has just been answered correctly,
+    // so it shouldn't nag again today.
+    nextReviewAt = addDays(today, reviewGap(consecutiveCorrect));
   } else {
     consecutiveCorrect = existing.consecutiveCorrect + 1;
 
@@ -672,7 +617,7 @@ export async function recordStudyResult(
       return null;
     }
 
-    nextReviewAt = addDays(today, intervals[consecutiveCorrect - 1]);
+    nextReviewAt = addDays(today, reviewGap(consecutiveCorrect));
   }
 
   return mutate((draft) => {

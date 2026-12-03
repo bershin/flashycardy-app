@@ -10,12 +10,9 @@ import {
 import Link from "next/link";
 import { Download, ShieldAlert, ShieldCheck, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LOCAL_USER_ID } from "@/lib/auth";
 import { useStore } from "@/lib/store/use-store";
-import { selectLearnedButUnarchived } from "@/db/queries/cards";
 import { inlineImageLoad, migrateInlineImages } from "@/lib/migrate-images";
 import type { MigrationProgress } from "@/lib/migrate-images";
-import { archiveLearnedCardsAction } from "@/app/deck/actions";
 import type { DbDoc } from "@/lib/store/types";
 import {
   readStorageStatus,
@@ -112,12 +109,6 @@ export default function SettingsPage() {
   /** What is still inline, read from the store so it falls to zero as it goes. */
   const inlineImages = useStore(
     useCallback((db: DbDoc) => inlineImageLoad(db.cards), []),
-  );
-  const learned = useStore(
-    useCallback(
-      (db: DbDoc) => selectLearnedButUnarchived(db, LOCAL_USER_ID).length,
-      [],
-    ),
   );
   const [resetOpen, setResetOpen] = useState(false);
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
@@ -522,43 +513,12 @@ export default function SettingsPage() {
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Review schedules</h2>
+        <h2 className="text-lg font-semibold">Review schedule</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          A card is archived when it has been answered correctly enough times in
-          a row for its schedule. Shortening a schedule leaves cards that have
-          already passed the new mark still sitting in their decks — nothing has
-          asked them a question since, so nothing has noticed.
+          A card answered right comes back on day 2, day 4, day 7, day 14 and
+          day 30 after you learn it, then every 30 days. A miss starts it from
+          the beginning again.
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          {learned === 0 ? (
-            <span className="text-xs text-muted-foreground">
-              Nothing is waiting — every card is where its schedule says it
-              should be.
-            </span>
-          ) : (
-            <>
-              <span className="text-sm">
-                <strong className="tabular-nums">{learned}</strong> card
-                {learned === 1 ? " has" : "s have"} already met their schedule.
-              </span>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  const moved = await archiveLearnedCardsAction();
-                  setMessage(
-                    `Archived ${moved} card${moved === 1 ? "" : "s"} that had already met their schedule.`,
-                  );
-                  setBusy(false);
-                }}
-              >
-                Archive them
-              </Button>
-            </>
-          )}
-        </div>
       </section>
 
       <section className="mt-8">
