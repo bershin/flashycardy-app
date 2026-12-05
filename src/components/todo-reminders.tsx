@@ -135,7 +135,10 @@ export function TodoReminders() {
       {rung.map((todo) => (
         <div key={todo.id} className="flex items-start gap-3 px-4 py-3">
           <BellRing className="mt-0.5 size-4 shrink-0" />
-          <Link href="/calendar/" className="flex-1 hover:underline">
+          <Link
+            href={`/calendar/?day=${todo.date}`}
+            className="flex-1 hover:underline"
+          >
             <span className="font-medium">{todo.remindAt}</span>
             <span className="opacity-70"> · </span>
             {todo.text}

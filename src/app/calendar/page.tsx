@@ -364,9 +364,13 @@ function CalendarPageContent() {
    * Falling back to today rather than hiding means the page opens on the list
    * you are most likely to want, and a month you are only browsing does not
    * quietly leave you editing a day you had forgotten was selected.
+   *
+   * The picked key rather than `selected`, which only exists for days on the
+   * grid: an item still open from two months ago has to be reachable to be
+   * finished or changed, and the grid starts four weeks back.
    */
   const todayKey = ymd(startOfDay(new Date()));
-  const todoDay = selected?.key ?? todayKey;
+  const todoDay = selectedKey ?? todayKey;
 
   /** The picked day's decks, heaviest first, narrowed to one parent if asked. */
   const selectedDecks = useMemo(() => {

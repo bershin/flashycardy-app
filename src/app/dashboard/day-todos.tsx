@@ -192,7 +192,7 @@ export function DashboardTodos() {
                 />
               )}
               <Link
-                href="/calendar/"
+                href={`/calendar/?day=${todo.date}`}
                 className="min-w-0 flex-1 hover:underline"
               >
                 {/* Only a straggler names its day: on the rest it would be the
