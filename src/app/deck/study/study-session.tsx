@@ -80,11 +80,7 @@ import {
 } from "@/components/occlusion-picture";
 import { PartsQuestion } from "@/components/parts-question";
 import { answerHtml, ownPart, partLetter, partLine } from "@/lib/parts";
-import {
-  InlinePartAnswer,
-  PartQuestionText,
-  answerGoesBelow,
-} from "@/components/part-answer";
+import { answerGoesBelow } from "@/components/part-answer";
 
 const NO_CARDS: CardRow[] = [];
 
@@ -134,37 +130,23 @@ function plainText(html: string): string {
     .trim();
 }
 
-/** A part's question and its answer, as the answer side shows it. */
+/** A part's answer, as the answer side shows it. */
 function PartAnswer({ parts }: { parts: NonNullable<CardRow["parts"]> }) {
   const own = ownPart(parts);
   if (!own) return null;
-  if (answerGoesBelow(own)) {
-    // The working as written — steps, a fraction, a picture — under the
-    // question, left-aligned so a list reads as one.
-    return (
-      <>
-        <div className="flex flex-wrap items-baseline justify-center gap-x-2 text-2xl text-muted-foreground">
-          <span>{own.letter})</span>
-          <PartQuestionText part={own} />
-          <span>=</span>
-        </div>
-        <CardHtml
-          className="rich-content mx-auto mt-2 max-w-prose text-left text-lg leading-relaxed md:text-xl"
-          html={answerHtml(own)}
-        />
-      </>
-    );
-  }
+  // The answer alone, styled as written: the question is in view beside it,
+  // so repeating it here only pushed the answer down. A run of words sits
+  // centred like any short answer; working — steps, a fraction, a picture —
+  // is left-aligned so a list reads as one.
   return (
-    <div className="flex flex-wrap items-baseline justify-center gap-x-2 text-2xl">
-      <span className="text-muted-foreground">{own.letter})</span>
-      <PartQuestionText part={own} className="text-muted-foreground" />
-      <span className="text-muted-foreground">=</span>
-      <InlinePartAnswer
-        part={own}
-        className="font-bold text-emerald-600 dark:text-emerald-400"
-      />
-    </div>
+    <CardHtml
+      className={`rich-content mx-auto max-w-prose leading-relaxed ${
+        answerGoesBelow(own)
+          ? "text-left text-lg md:text-xl"
+          : "text-center text-2xl"
+      }`}
+      html={answerHtml(own)}
+    />
   );
 }
 
@@ -1083,7 +1065,6 @@ export function StudySession({
                     className="w-full text-left text-lg leading-relaxed md:text-xl"
                     html={current.front}
                     parts={current.parts}
-                    state={revealed ? "answer" : "question"}
                   />
                   <div className="mt-3 flex justify-center">
                     <SetPips

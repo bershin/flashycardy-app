@@ -3,15 +3,11 @@
 import { CardHtml } from "@/components/card-html";
 import { isBlank } from "@/components/card-fields";
 import { ownPart, partLetter, type PartsPayload } from "@/lib/parts";
-import {
-  InlinePartAnswer,
-  PartQuestionText,
-  answerGoesBelow,
-} from "@/components/part-answer";
+import { PartQuestionText } from "@/components/part-answer";
 
 /**
  * A lettered question as it is studied: every part listed, this card's part
- * picked out, and every answer hidden but the one being revealed.
+ * picked out, and every answer hidden — this card's shows on the answer side.
  *
  * The other parts stay in view because they are the context a worksheet gives
  * — the question reads as it was set — but their answers stay hidden, since
@@ -20,12 +16,10 @@ import {
 export function PartsQuestion({
   html,
   parts,
-  state,
   className,
 }: {
   html: string;
   parts: PartsPayload;
-  state: "question" | "answer";
   className?: string;
 }) {
   const own = ownPart(parts);
@@ -45,25 +39,12 @@ export function PartsQuestion({
               <span className="font-semibold">{partLetter(index)})</span>
               <PartQuestionText part={part} />
               <span>=</span>
+              {/* This part's answer is never filled in here: it shows on the
+                  answer side, as written, and once is enough. */}
               {mine ? (
-                state === "answer" ? (
-                  answerGoesBelow(part) ? (
-                    // Working and all, it reads better in the answer's own
-                    // space than squeezed onto this line.
-                    <span className="text-base font-semibold text-emerald-600 dark:text-emerald-400">
-                      in the answer
-                    </span>
-                  ) : (
-                    <InlinePartAnswer
-                      part={part}
-                      className="font-bold text-emerald-600 dark:text-emerald-400"
-                    />
-                  )
-                ) : (
-                  <span className="rounded bg-violet-600 px-2 text-sm font-bold text-white">
-                    ?
-                  </span>
-                )
+                <span className="rounded bg-violet-600 px-2 text-sm font-bold text-white">
+                  ?
+                </span>
               ) : (
                 <span
                   aria-label="Hidden"
