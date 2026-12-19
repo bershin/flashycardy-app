@@ -95,5 +95,5 @@ test("parts are lettered, and a card reads as its own line", () => {
     { id: "x", question: "131 × 19", answer: "2489" },
     { id: "y", question: "672 ÷ 14", answer: "48" },
   ];
-  assert.equal(partLine({ parts: { group: "g", partId: "y", items } }), "b) 672 ÷ 14 = 48");
+  assert.equal(partLine({ parts: { group: "g", partId: "y", items } }), "b) 672 ÷ 14 → 48");
 });

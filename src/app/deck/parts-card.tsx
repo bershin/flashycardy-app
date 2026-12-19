@@ -75,7 +75,6 @@ export function PartsCard({
               <li key={part.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="font-semibold">{partLetter(index)})</span>
                 <PartQuestionText part={part} />
-                <span className="text-muted-foreground">=</span>
                 <button
                   type="button"
                   disabled={selecting}

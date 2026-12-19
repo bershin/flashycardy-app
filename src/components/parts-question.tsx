@@ -38,7 +38,6 @@ export function PartsQuestion({
             >
               <span className="font-semibold">{partLetter(index)})</span>
               <PartQuestionText part={part} />
-              <span>=</span>
               {/* This part's answer is never filled in here: it shows on the
                   answer side, as written, and once is enough. */}
               {mine ? (

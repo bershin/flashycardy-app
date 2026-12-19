@@ -65,7 +65,7 @@ export function ownPart(
 /** The part a card asks, as one line of text, for search and summaries. */
 export function partLine(card: { parts?: PartsPayload }): string {
   const own = card.parts ? ownPart(card.parts) : undefined;
-  return own ? `${own.letter}) ${questionText(own)} = ${answerText(own)}` : "";
+  return own ? `${own.letter}) ${questionText(own)} → ${answerText(own)}` : "";
 }
 
 /** A part's question as HTML, whichever shape it was stored in. */
