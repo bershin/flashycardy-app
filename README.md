@@ -137,37 +137,31 @@ missed cards or starting over begins a fresh set of times.
 ## How reviews are scheduled
 
 Each card tracks one number: how many times in a row you've answered it
-correctly. How far apart those reviews spread is chosen per card when you
-create it — **Widening** or **Weekly**.
+correctly. That streak alone decides how long until you see it again, and every
+card is on the same ladder.
 
-| Correct in a row | Widening | Weekly |
+| Correct in a row | Next review | Day |
 | --- | --- | --- |
-| 1 | tomorrow | tomorrow |
-| 2 | in 1 week | in 1 week |
-| 3 | in 2 weeks | in 1 week |
-| 4 | in 3 weeks | in 1 week |
-| 5 | in 1 month | archived |
-| 6 | in 3 months | |
-| 7 | in 6 months | |
-| 8 | in 1 year | |
-| 9 | archived | |
+| 1 | tomorrow | 2 |
+| 2 | in 2 days | 4 |
+| 3 | in 3 days | 7 |
+| 4 | in 7 days | 14 |
+| 5 | in 16 days | 30 |
+| 6–16 | every 30 days | 60 to 360 |
+| 17 | in 90 days | 450 |
+| 18–19 | every 180 days | 630, 810 |
+| 20 | in 365 days | 1,175 |
+| 21 and up | every 365 days | yearly from there |
 
-**Widening** backs off as you prove you know something, and keeps backing off
-into months and then a year. Learned cleanly, a card is seen on days 0, 1, 8,
-22, 43, 73, 163, 343 and 708 before being archived — so it takes about two
-years, and the last few reviews are cheap checks that it really stuck. Best for
-facts you want to keep for good.
+**Day** is when that next review falls if you never miss, counting the day of
+the first correct answer as day 1. The early reviews come close together while a
+card is still settling, then monthly for the rest of the first year, then wider
+out to once a year. A card never finishes: it stays in its deck and keeps coming
+back for as long as you keep getting it right.
 
-**Weekly** holds a steady cadence instead — days 0, 1, 8, 15 and 22 — and
-archives after five. Better for material you want kept warm over a few weeks
-rather than carried for years.
-
-The two ladders are deliberately different lengths; nothing assumes otherwise,
-since the graduation point is derived from each ladder's own length. Existing
-cards use Widening, which is how everything was already scheduled.
-
-The ladders live in `REVIEW_SCHEDULES` in `src/db/queries/cards.ts`; adding a
-rung to one extends that schedule and pushes its archiving back automatically.
+The ladder is `LADDER` in `src/db/queries/cards.ts`, and the yearly gap after it
+is `MAINTENANCE_DAYS`. Cards still store a `schedule` value from when there were
+two ladders to choose between, but it no longer selects anything.
 
 Answering **Missed** resets the streak to zero and brings the card back about
 ten minutes later, so something you just got wrong reappears in the same sitting
@@ -178,10 +172,11 @@ up a compounding backlog.
 **The streak moves at most one step a day.** Answering a card correctly a second
 time today reschedules it but doesn't promote it: the ladder assumes a day
 passed between answers, and recalling something a minute after last seeing it
-isn't the same evidence. Without the cap, running a deck through four times in
-one evening would archive it as learned. Missed still resets the streak whenever
-you press it — only the promotion is capped, so a card you get right after
-missing it earlier the same day holds its ground rather than climbing.
+isn't the same evidence. Without the cap, running a new deck through four times
+in one evening would put its next review off by a week. Missed still resets the
+streak whenever you press it — only the promotion is capped, so a card you get
+right after missing it earlier the same day holds its ground rather than
+climbing.
 
 ### If you close the app mid-session
 
@@ -197,12 +192,13 @@ Unfinished sessions are kept per deck and expire at the end of the day, since by
 the next morning the schedule has moved on. They live only on the device that
 made them and are never synced.
 
-Cards that clear their whole ladder are **archived, not deleted**. An
-`Archive` deck is created automatically, with one sub-deck per source deck, so
-you can always find what you learned and where it came from. Archived cards
-never appear as due and won't nag from the dashboard — open the Archive and hit
-Study if you want to run through them. They also survive deleting the deck they
-came from.
+### The Archive deck
+
+Cards used to be archived once they cleared their ladder. That no longer
+happens, but an `Archive` deck made back then is still there, with one sub-deck
+per source deck. Cards in it never appear as due and won't nag from the
+dashboard — open the Archive and hit Study to run through them, or move a card
+back out to put it on the ladder again.
 
 ## Architecture notes
 
